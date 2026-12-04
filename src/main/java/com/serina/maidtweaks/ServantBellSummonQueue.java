@@ -112,6 +112,7 @@ public final class ServantBellSummonQueue {
                 double x = player.getX() + (player.getRandom().nextInt(3) - 1);
                 double z = player.getZ() + (player.getRandom().nextInt(3) - 1);
                 maid.teleportTo(x, player.getY(), z);
+                MaidSummonUtil.arrive(maid, player);
                 maid.setTarget(null);
                 release(level, p);
                 it.remove();

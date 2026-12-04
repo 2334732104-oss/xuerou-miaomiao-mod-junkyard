@@ -213,6 +213,9 @@ public final class MaidGuardHandler {
             } else if (maid.getMainHandItem() != armed.stack()) {
                 maid.setItemSlot(EquipmentSlot.MAINHAND, armed.stack().copy());
             }
+            if (hasCreativeAmmoBox(maid)) {
+                TaczCompat.fillMagazine(maid.getMainHandItem());
+            }
             maid.setTask(armed.task());
             maid.refreshBrain(level);
         }
@@ -228,9 +231,14 @@ public final class MaidGuardHandler {
             }
         }
 
-        LOGGER.info("[maidtweaks] {} enters guard (task={}, dist={})",
+        String weaponInfo = armed == null ? "none"
+                : net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(armed.stack().getItem())
+                + "/" + TaczCompat.gunId(armed.stack())
+                + "/ammo=" + TaczCompat.gunAmmoId(armed.stack());
+        LOGGER.info("[maidtweaks] {} enters guard (task={}, weapon={}, dist={})",
                 maid.getUUID(),
                 armed == null ? "none" : armed.task().getUid(),
+                weaponInfo,
                 Math.round(Math.sqrt(distSqr)));
 
         GuardState created = new GuardState(previousTask, previousMain, previousOff,
@@ -278,27 +286,41 @@ public final class MaidGuardHandler {
 
     /**
      * Picks the best attack task the maid can actually use right now.
-     * Priority: guns (TACZ) > spell (far/melee by distance) > crossbow/bow (with arrows)
-     * > trident (thrown at range) > melee.
+     * Guns are preferred, but if the best melee weapon deals more damage than the best
+     * gun, melee is used instead. Fallback: spell > crossbow/bow > trident.
      */
     @Nullable
     private static ArmedTask findArmedTask(EntityMaid maid, double distSqr) {
-        List<IMaidTask> prefs = new ArrayList<>();
+        // TLM's own gun attack task (NOT the addon's "attack player" task).
+        IMaidTask gunTask = findByUid("touhou_little_maid:gun_attack");
+        if (gunTask == null) {
+            gunTask = findByClass("TaskGunAttack");
+        }
+        ArmedTask gun = gunTask == null ? null : findWeaponFor(maid, gunTask);
 
-        IMaidTask gun = findByClass("GunAttack");
-        if (gun != null) {
-            prefs.add(gun);
-        }
-        if (distSqr > RANGED_SWITCH_SQR) {
-            IMaidTask spellFar = findByClass("SpellCombatFar");
-            if (spellFar != null) {
-                prefs.add(spellFar);
+        IMaidTask meleeTask = findByClass("TaskAttack");
+        ArmedTask melee = meleeTask == null ? null : findWeaponFor(maid, meleeTask);
+
+        if (gun != null && melee != null) {
+            float gunDamage = TaczCompat.gunDamage(gun.stack());
+            float meleeDamage = meleeDamage(melee.stack());
+            if (gunDamage > 0.0f && meleeDamage > gunDamage) {
+                return melee;
             }
+            return gun;
         }
-        IMaidTask spellMelee = findByClass("SpellCombatMelee");
-        if (spellMelee != null) {
-            prefs.add(spellMelee);
+        if (gun != null) {
+            return gun;
         }
+        if (melee != null) {
+            return melee;
+        }
+
+        List<IMaidTask> prefs = new ArrayList<>();
+        if (distSqr > RANGED_SWITCH_SQR) {
+            addIfFound(prefs, "SpellCombatFar");
+        }
+        addIfFound(prefs, "SpellCombatMelee");
         if (countArrows(maid) >= MaidConfig.ARROW_THRESHOLD.get()) {
             addIfFound(prefs, "CrossBowAttack");
             addIfFound(prefs, "BowAttack");
@@ -306,8 +328,6 @@ public final class MaidGuardHandler {
         if (distSqr > RANGED_SWITCH_SQR) {
             addIfFound(prefs, "TridentAttack");
         }
-        addIfFound(prefs, "TaskAttack");
-
         for (IMaidTask task : prefs) {
             ArmedTask armed = findWeaponFor(maid, task);
             if (armed != null) {
@@ -317,11 +337,74 @@ public final class MaidGuardHandler {
         return null;
     }
 
+    private static boolean hasCreativeAmmoBox(EntityMaid maid) {
+        for (ItemStackHandler inv : inventories(maid)) {
+            for (int i = 0; i < inv.getSlots(); i++) {
+                if (TaczCompat.isCreativeAmmoBox(inv.getStackInSlot(i))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static void maintainGuardAmmo(MinecraftServer server) {
+        for (GuardState state : STATES.values()) {
+            EntityMaid maid = state.maidRef == null ? null : state.maidRef.get();
+            if (maid == null || !maid.isAlive() || !hasCreativeAmmoBox(maid)) {
+                continue;
+            }
+            ItemStack main = maid.getMainHandItem();
+            if (TaczCompat.gunId(main) != null) {
+                TaczCompat.fillMagazine(main);
+            }
+        }
+    }
+
+    private static int countAmmo(EntityMaid maid, String ammoId) {
+        if (hasCreativeAmmoBox(maid)) {
+            return 99999;
+        }
+        int count = 0;
+        for (ItemStackHandler inv : inventories(maid)) {
+            for (int i = 0; i < inv.getSlots(); i++) {
+                ItemStack stack = inv.getStackInSlot(i);
+                if (stack.isEmpty()) {
+                    continue;
+                }
+                var key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
+                if (key == null || !key.toString().equals("tacz:ammo")) {
+                    continue;
+                }
+                var data = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+                if (data != null && ammoId.equals(data.copyTag().getString("AmmoId"))) {
+                    count += stack.getCount();
+                }
+            }
+        }
+        return count;
+    }
+
+    private static float meleeDamage(ItemStack stack) {
+        var modifiers = stack.getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS,
+                net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY);
+        return (float) modifiers.compute(1.0, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+    }
     private static void addIfFound(List<IMaidTask> list, String classPart) {
         IMaidTask task = findByClass(classPart);
         if (task != null) {
             list.add(task);
         }
+    }
+
+    @Nullable
+    private static IMaidTask findByUid(String uid) {
+        for (IMaidTask task : TaskManager.getTaskMap().values()) {
+            if (task.getUid().toString().equals(uid)) {
+                return task;
+            }
+        }
+        return null;
     }
 
     @Nullable
@@ -337,19 +420,69 @@ public final class MaidGuardHandler {
 
     @Nullable
     private static ArmedTask findWeaponFor(EntityMaid maid, IMaidTask task) {
+        ArmedTask best = null;
+        int bestScore = Integer.MIN_VALUE;
         ItemStack main = maid.getMainHandItem();
         if (!main.isEmpty() && isWeaponFor(maid, task, main)) {
-            return new ArmedTask(task, main, null, -1);
+            best = new ArmedTask(task, main, null, -1);
+            bestScore = weaponScore(maid, main);
         }
         for (ItemStackHandler inv : inventories(maid)) {
             for (int i = 0; i < inv.getSlots(); i++) {
                 ItemStack stack = inv.getStackInSlot(i);
-                if (!stack.isEmpty() && isWeaponFor(maid, task, stack)) {
-                    return new ArmedTask(task, stack, inv, i);
+                if (stack.isEmpty() || !isWeaponFor(maid, task, stack)) {
+                    continue;
+                }
+                int score = weaponScore(maid, stack);
+                if (score > bestScore) {
+                    best = new ArmedTask(task, stack, inv, i);
+                    bestScore = score;
                 }
             }
         }
-        return null;
+        return best;
+    }
+
+    /** Heuristic: full-auto/high-capacity guns first, then remaining magazine size. */
+    private static int weaponScore(EntityMaid maid, ItemStack stack) {
+        String gunId = TaczCompat.gunId(stack);
+        if (gunId == null) {
+            return (int) (meleeDamage(stack) * 100.0f);
+        }
+        int score = (int) (TaczCompat.gunDamage(stack) * 100.0f);
+        String ammoId = TaczCompat.gunAmmoId(stack);
+        int spareAmmo = ammoId == null ? 0 : countAmmo(maid, ammoId);
+        var data = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        if (data != null) {
+            var tag = data.copyTag();
+            if (tag.contains("GunFireMode")) {
+                score += switch (tag.getString("GunFireMode")) {
+                    case "AUTO" -> 300;
+                    case "BURST" -> 200;
+                    default -> 100;
+                };
+            }
+            int loaded = 0;
+            if (tag.contains("GunCurrentAmmoCount")) {
+                loaded = tag.getInt("GunCurrentAmmoCount");
+                score += Math.min(250, loaded);
+            }
+            score += Math.min(200, spareAmmo * 5);
+            if (loaded <= 0 && spareAmmo <= 0) {
+                score -= 1000;
+            }
+            if (tag.contains("GunId")) {
+                String id = tag.getString("GunId").toLowerCase();
+                if (id.contains("machine") || id.contains("minigun") || id.contains("rifle")
+                        || id.contains("smg") || id.contains("lmg")) {
+                    score += 120;
+                }
+                if (id.contains("shotgun") || id.contains("db_")) {
+                    score -= 60;
+                }
+            }
+        }
+        return score;
     }
 
     private static boolean isWeaponFor(EntityMaid maid, IMaidTask task, ItemStack stack) {

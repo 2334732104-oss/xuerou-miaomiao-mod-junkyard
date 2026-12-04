@@ -112,6 +112,7 @@ public abstract class ServantBellMixin {
         double x = player.getX() + (player.getRandom().nextInt(3) - 1);
         double z = player.getZ() + (player.getRandom().nextInt(3) - 1);
         target.teleportTo(x, player.getY(), z);
+        com.serina.maidtweaks.MaidSummonUtil.arrive(target, player);
         target.setTarget(null);
 
         level.playSound(null, player.blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 2.0f, 1.0f);
