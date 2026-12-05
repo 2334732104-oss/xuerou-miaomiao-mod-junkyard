@@ -55,6 +55,8 @@ public final class MaidConfig {
 
     // 客户端
     public static final ModConfigSpec.BooleanValue SAVE_BUTTON;
+    public static final ModConfigSpec.BooleanValue PRELOAD_MODELS;
+    public static final ModConfigSpec.BooleanValue PRELOAD_TACZ_ONLY;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -153,6 +155,10 @@ public final class MaidConfig {
                 .push("client");
         SAVE_BUTTON = b.comment("暂停菜单显示“保存世界”按钮（true/false，默认 true）")
                 .define("saveButton", true);
+        PRELOAD_MODELS = b.comment("进入世界时预加载物品模型，避免首次开背包卡顿（true/false，默认 true）")
+                .define("preloadModels", true);
+        PRELOAD_TACZ_ONLY = b.comment("只预加载 tacz 命名空间的枪械/弹药模型（true/false，默认 false）")
+                .define("preloadTaczOnly", false);
         b.pop();
 
         SPEC = b.build();
