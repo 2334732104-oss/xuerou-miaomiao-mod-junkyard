@@ -39,14 +39,6 @@ public final class ClientWarmup {
             return;
         }
         pending = true;
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.getConnection() != null) {
-            try {
-                prewarmCreativeTabs(mc, mc.getConnection().registryAccess());
-                tabsDone = true;
-            } catch (Throwable ignored) {
-            }
-        }
     }
 
     @SubscribeEvent
@@ -55,22 +47,23 @@ public final class ClientWarmup {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) {
+        if (mc.level == null || mc.player == null) {
             return;
         }
         done = true;
         if (!tabsDone) {
-            prewarmCreativeTabs(mc, mc.level.registryAccess());
+            var parameters = new CreativeModeTab.ItemDisplayParameters(
+                    mc.level.enabledFeatures(), mc.player.canUseGameMasterBlocks(), mc.level.registryAccess());
+            prewarmCreativeTabs(parameters);
+            tabsDone = true;
         }
         prewarm(mc);
     }
 
-    private static void prewarmCreativeTabs(Minecraft mc, net.minecraft.core.HolderLookup.Provider provider) {
+    private static void prewarmCreativeTabs(CreativeModeTab.ItemDisplayParameters parameters) {
         long start = System.nanoTime();
         int count = 0;
         try {
-            var parameters = new CreativeModeTab.ItemDisplayParameters(
-                    FeatureFlags.DEFAULT_FLAGS, true, provider);
             for (var tab : CreativeModeTabs.tabs()) {
                 try {
                     tab.buildContents(parameters);
