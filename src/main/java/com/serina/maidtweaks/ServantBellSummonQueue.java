@@ -34,7 +34,7 @@ import java.util.UUID;
 @EventBusSubscriber(modid = MaidTweaksMod.MODID)
 public final class ServantBellSummonQueue {
 
-    private static final int TIMEOUT_TICKS = 200;
+    private static final int TIMEOUT_TICKS = 600;
     private static final List<Pending> PENDING = new ArrayList<>();
 
     private record Pending(UUID playerId, UUID maidId, ResourceKey<Level> dimension, ChunkPos chunk, int expiresAt) {

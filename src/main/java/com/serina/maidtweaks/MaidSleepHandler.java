@@ -97,7 +97,7 @@ public final class MaidSleepHandler {
         for (ServerPlayer player : level.players()) {
             List<EntityMaid> maids = level.getEntitiesOfClass(EntityMaid.class,
                     player.getBoundingBox().inflate(MaidConfig.SLEEP_PLAYER_RADIUS.get()),
-                    maid -> maid.isAlive() && !maid.isPassenger() && !MaidGuardHandler.isGuarding(maid.getUUID()));
+                    maid -> maid.isAlive() && !maid.isPassenger() && !isGuarding(maid));
             for (EntityMaid maid : maids) {
                 boolean shouldSleep = maid.getScheduleDetail() == Activity.REST;
                 if (shouldSleep) {
@@ -113,6 +113,10 @@ public final class MaidSleepHandler {
                 }
             }
         }
+    }
+
+    private static boolean isGuarding(EntityMaid maid) {
+        return maid.getPersistentData().getBoolean("maidguard_active");
     }
 
     private static void putToSleep(EntityMaid maid, BlockPos pos) {
@@ -248,7 +252,7 @@ public final class MaidSleepHandler {
         if (!(maid.level() instanceof ServerLevel level)) {
             return;
         }
-        if (!maid.isAlive() || maid.isPassenger() || MaidGuardHandler.isGuarding(maid.getUUID())) {
+        if (!maid.isAlive() || maid.isPassenger() || isGuarding(maid)) {
             return;
         }
         boolean shouldSleep = maid.getScheduleDetail() == Activity.REST;

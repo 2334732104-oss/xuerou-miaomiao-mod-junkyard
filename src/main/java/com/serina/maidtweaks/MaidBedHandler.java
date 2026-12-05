@@ -101,7 +101,7 @@ public final class MaidBedHandler {
         }
 
         // Vanilla order: set the respawn point before the day/night check.
-        player.setRespawnPosition(level.dimension(), headPos, player.getYRot(), false, true);
+        // Forced=true: the maid bed is not a vanilla BedBlock, so the normal bed\n        // respawn path rejects it. The forced fallback accepts the non-solid bed\n        // block with free space above and respawns the player on top of it.\n        player.setRespawnPosition(level.dimension(), headPos, player.getYRot(), true, true);
 
         if (level.isDay() && !level.isThundering()) {
             player.displayClientMessage(
