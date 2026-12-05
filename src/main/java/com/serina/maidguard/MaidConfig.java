@@ -20,6 +20,8 @@ public final class MaidConfig {
     public static final ModConfigSpec.IntValue GUARD_WATCH_TICKS;
     public static final ModConfigSpec.IntValue GUARD_MIN_TICKS;
     public static final ModConfigSpec.IntValue ARROW_THRESHOLD;
+    public static final ModConfigSpec.DoubleValue SMALL_TARGET_BONUS;
+    public static final ModConfigSpec.DoubleValue ARMOR_PIERCING_PERCENT;
 
     // 睡觉
     public static final ModConfigSpec.BooleanValue SLEEP_ENABLED;
@@ -86,6 +88,10 @@ public final class MaidConfig {
                 .defineInRange("minGuardTicks", 100, 0, 600);
         ARROW_THRESHOLD = b.comment("女仆背包里至少多少支箭才会改用弓/弩（默认 8，范围 0~256）")
                 .defineInRange("arrowThreshold", 8, 0, 256);
+        SMALL_TARGET_BONUS = b.comment("护卫时对小型怪物（幼年/碰撞箱小）的额外伤害（默认 4.0，0 关闭）")
+                .defineInRange("smallTargetBonus", 4.0, 0.0, 64.0);
+        ARMOR_PIERCING_PERCENT = b.comment("护卫时按目标护甲值追加的破甲伤害百分比（默认 25，0 关闭）")
+                .defineInRange("armorPiercingPercent", 25.0, 0.0, 200.0);
         b.pop();
 
         b.comment("按女仆日程（白班/夜班/全天）自动找床睡觉，睡醒后自动起床")
