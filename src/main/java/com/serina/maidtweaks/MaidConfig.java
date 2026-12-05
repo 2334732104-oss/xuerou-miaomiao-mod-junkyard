@@ -57,6 +57,7 @@ public final class MaidConfig {
     public static final ModConfigSpec.BooleanValue SAVE_BUTTON;
     public static final ModConfigSpec.BooleanValue PRELOAD_MODELS;
     public static final ModConfigSpec.BooleanValue PRELOAD_TACZ_ONLY;
+    public static final ModConfigSpec.BooleanValue PRELOAD_FONTS;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -159,6 +160,8 @@ public final class MaidConfig {
                 .define("preloadModels", true);
         PRELOAD_TACZ_ONLY = b.comment("只预加载 tacz 命名空间的枪械/弹药模型（true/false，默认 false）")
                 .define("preloadTaczOnly", false);
+        PRELOAD_FONTS = b.comment("进入世界时预加载物品名称的中文字形，避免首次开背包字体图集卡顿（true/false，默认 true）")
+                .define("preloadFonts", true);
         b.pop();
 
         SPEC = b.build();

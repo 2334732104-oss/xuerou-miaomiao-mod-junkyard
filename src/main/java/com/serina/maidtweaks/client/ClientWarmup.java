@@ -105,6 +105,23 @@ public final class ClientWarmup {
         MaidTweaksMod.LOGGER.info("[maidtweaks] prewarmed {} item models in {} ms", count, ms);
     }
 
+    private static void prewarmFonts(Minecraft mc) {
+        long start = System.nanoTime();
+        int count = 0;
+        for (Item item : BuiltInRegistries.ITEM) {
+            try {
+                var name = new ItemStack(item).getHoverName();
+                if (!name.getString().isEmpty()) {
+                    mc.font.width(name);
+                    count++;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        long ms = (System.nanoTime() - start) / 1_000_000L;
+        MaidTweaksMod.LOGGER.info("[maidtweaks] prewarmed {} item name glyphs in {} ms", count, ms);
+    }
+
     private static int prewarmTaczGunVariants(Minecraft mc, ItemRenderer renderer) {
         int count = 0;
         try {
