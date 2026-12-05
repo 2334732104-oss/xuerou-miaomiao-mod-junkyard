@@ -7,7 +7,8 @@
 
 | 模组 | 适用版本 | 分支 | 发布 |
 |---|---|---|---|
-| **女仆微调 (Maid Tweaks)** | 1.21.1 NeoForge | [`maidtweaks`](../../tree/maidtweaks) | [v1.0.0](../../releases/tag/v1.0.0) |
+| **女仆微调 (Maid Tweaks)** | 1.21.1 NeoForge | [`maidtweaks`](https://github.com/2334732104-oss/xuerou-miaomiao-mod-junkyard/tree/maidtweaks) | [v1.0.0](https://github.com/2334732104-oss/xuerou-miaomiao-mod-junkyard/releases/tag/v1.0.0) |
+| **女仆护卫 (Maid Guard)** | 1.21.1 NeoForge | [`maidguard`](https://github.com/2334732104-oss/xuerou-miaomiao-mod-junkyard/tree/maidguard) | 待发布 |
 
 > 新增模组时：从 `main` 开一个以模组 ID 命名的分支，在该分支放源码、README、CHANGELOG、构建配置，并打自己的 tag（建议 `<模组ID>-v<版本>`）。
 
