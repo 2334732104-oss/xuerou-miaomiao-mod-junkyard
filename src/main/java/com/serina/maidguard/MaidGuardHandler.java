@@ -9,6 +9,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.RangedAttackMob;
@@ -205,7 +206,7 @@ public final class MaidGuardHandler {
         ItemStack previousOff = maid.getOffhandItem().copy();
 
         double distSqr = threat.distanceToSqr(owner);
-        ArmedTask armed = findArmedTask(maid, distSqr);
+        ArmedTask armed = findArmedTask(maid, threat);
 
         ItemStackHandler weaponInv = null;
         int weaponSlot = -1;
@@ -304,7 +305,7 @@ public final class MaidGuardHandler {
     }
 
     @Nullable
-    private static ArmedTask findArmedTask(EntityMaid maid, double distSqr) {
+    private static ArmedTask findArmedTask(EntityMaid maid, LivingEntity threat) {
         List<AttackCandidate> candidates = new ArrayList<>();
         int arrows = countArrows(maid);
 
@@ -320,7 +321,9 @@ public final class MaidGuardHandler {
         addCandidate(candidates, maid, findByUid("touhou_little_maid:danmaku_attack"), true, 6.0f);
         // Spell addon (class-name based)
         addCandidate(candidates, maid, findByClass("SpellCombatFar"), true, 8.0f);
-        addCandidate(candidates, maid, findByClass("SpellCombatMelee"), false, 8.0f);
+        if (maid.isWithinMeleeAttackRange(threat)) {
+            addCandidate(candidates, maid, findByClass("SpellCombatMelee"), false, 8.0f);
+        }
         // Melee
         addCandidate(candidates, maid, findByClass("TaskAttack"), false, -1.0f);
 
