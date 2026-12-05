@@ -8,3 +8,6 @@ logs/
 *.iws
 .DS_Store
 libs/
+
+gh_auth.log
+push_attempt.log
