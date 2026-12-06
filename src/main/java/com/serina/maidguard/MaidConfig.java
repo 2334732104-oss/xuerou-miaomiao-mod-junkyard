@@ -22,6 +22,7 @@ public final class MaidConfig {
     public static final ModConfigSpec.IntValue ARROW_THRESHOLD;
     public static final ModConfigSpec.DoubleValue SMALL_TARGET_BONUS;
     public static final ModConfigSpec.DoubleValue ARMOR_PIERCING_PERCENT;
+    public static final ModConfigSpec.BooleanValue STOW_GUN_WHEN_IDLE;
 
     // 睡觉
     public static final ModConfigSpec.BooleanValue SLEEP_ENABLED;
@@ -92,6 +93,8 @@ public final class MaidConfig {
                 .defineInRange("smallTargetBonus", 4.0, 0.0, 64.0);
         ARMOR_PIERCING_PERCENT = b.comment("护卫时按目标护甲值追加的破甲伤害百分比（默认 25，0 关闭）")
                 .defineInRange("armorPiercingPercent", 25.0, 0.0, 200.0);
+        STOW_GUN_WHEN_IDLE = b.comment("空闲/安全状态不拿枪，枪收回背包（默认 true）")
+                .define("stowGunWhenIdle", true);
         b.pop();
 
         b.comment("按女仆日程（白班/夜班/全天）自动找床睡觉，睡醒后自动起床")
