@@ -245,7 +245,7 @@ public final class MaidGuardHandler {
                 : net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(armed.stack().getItem())
                 + "/" + TaczCompat.gunId(armed.stack())
                 + "/ammo=" + TaczCompat.gunAmmoId(armed.stack());
-        LOGGER.info("[maidtweaks] {} enters guard (task={}, weapon={}, dist={})",
+        LOGGER.info("[maidguard] {} enters guard (task={}, weapon={}, dist={})",
                 maid.getUUID(),
                 armed == null ? "none" : armed.task().getUid(),
                 weaponInfo,
@@ -275,7 +275,23 @@ public final class MaidGuardHandler {
             returnToInventory(maid, state.shieldInv, state.shieldSlot, shield);
         }
         maid.setTarget(null);
-        LOGGER.info("[maidtweaks] {} leaves guard", maid.getUUID());
+        LOGGER.info("[maidguard] {} leaves guard -> idle, mainhand={}", maid.getUUID(),
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(maid.getMainHandItem().getItem()));
+    }
+
+    private static void storeItem(EntityMaid maid, ItemStack stack) {
+        if (stack.isEmpty()) {
+            return;
+        }
+        for (ItemStackHandler inv : inventories(maid)) {
+            for (int i = 0; i < inv.getSlots() && !stack.isEmpty(); i++) {
+                stack = inv.insertItem(i, stack, false);
+            }
+            if (stack.isEmpty()) {
+                return;
+            }
+        }
+        maid.spawnAtLocation(stack);
     }
 
     private static void returnToInventory(EntityMaid maid, @Nullable ItemStackHandler inv, int slot, ItemStack stack) {
@@ -320,9 +336,9 @@ public final class MaidGuardHandler {
         // Danmaku
         addCandidate(candidates, maid, findByUid("touhou_little_maid:danmaku_attack"), true, 6.0f);
         // Spell addon (class-name based)
-        addCandidate(candidates, maid, findByClass("SpellCombatFar"), true, 8.0f);
+        addSpellCandidate(candidates, maid, findByClass("SpellCombatFar"), true);
         if (maid.isWithinMeleeAttackRange(threat)) {
-            addCandidate(candidates, maid, findByClass("SpellCombatMelee"), false, 8.0f);
+            addSpellCandidate(candidates, maid, findByClass("SpellCombatMelee"), false);
         }
         // Melee
         addCandidate(candidates, maid, findByClass("TaskAttack"), false, -1.0f);
@@ -352,6 +368,24 @@ public final class MaidGuardHandler {
         }
         float damage = fixedDamage > 0.0f ? fixedDamage : estimateDamage(armed.stack());
         candidates.add(new AttackCandidate(armed, damage, ranged));
+    }
+
+    private static void addSpellCandidate(List<AttackCandidate> candidates, EntityMaid maid,
+                                          @Nullable IMaidTask task, boolean ranged) {
+        if (task == null) {
+            return;
+        }
+        ArmedTask armed = findWeaponFor(maid, task);
+        if (armed == null || !isSpellWeapon(armed.stack())) {
+            return;
+        }
+        candidates.add(new AttackCandidate(armed, 8.0f, ranged));
+    }
+
+    private static boolean isSpellWeapon(ItemStack stack) {
+        var key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
+        return key.getNamespace().equals("maidspell")
+                || key.getNamespace().equals("touhou_little_maid_spell");
     }
 
     private static float estimateDamage(ItemStack stack) {
