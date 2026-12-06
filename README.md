@@ -1,26 +1,67 @@
-# 雪柔喵喵的 1.21.1 模组杂物箱 ฅ^≥ ω ≤^ฅ♡
+# 苦力怕微调 (Creeper Tweaks)
 
-这里存放各种用途互不相干、各自独立维护的开源小模组。  
-**每个模组一个独立分支**，源码、构建配置、更新说明和 Release 都在对应分支下，互不干扰。
+> ## ⚠️ 未完成 / 未测试（WIP）
+>
+> 本项目仍是开发中的早期版本。**不要直接用于正常存档。**
+> 实机测试通过后会把这里改成 ✅ 可用，并在 GitHub 发布可下载 jar。
 
-> 命名约定：所有发布模组都提供中英双语名称，格式为「中文名 (English Name)」；README、Release 和模组列表保持一致。
+Creeper Overhaul（苦力怕革新）联动扩展，同时调整原版苦力怕行为：
 
-> **状态说明**：✅ 可用 = 已完成并通过实机测试，可直接使用；⚠️ 未完成 = 开发/移植中，**不能直接用于正常存档**。
+- **原版苦力怕中立化**：不主动锁定玩家；被打一次后才追击并自爆
+- **雪原苦力怕和平化**：不攻击、不爆炸，可当宠物养
+- **雪原苦力怕喂食**：右键喂任意物品，潜行右键喂整组；不繁殖、无副作用
+- **兼容 Creeper Overhaul**：通过实体注册名识别变体，不复制其代码
 
-## 模组列表
+## 兼容性
 
-| 模组 | 适用版本 | 分支 | 发布 |
-|---|---|---|---|
-| **女仆微调 (Maid Tweaks)** | 1.21.1 NeoForge | [`maidtweaks`](https://github.com/2334732104-oss/xuerou-miaomiao-mod-junkyard/tree/maidtweaks) | [v1.0.1](https://github.com/2334732104-oss/xuerou-miaomiao-mod-junkyard/releases/tag/v1.0.1) |
-| **女仆护卫 (Maid Guard)** | 1.21.1 NeoForge | [`maidguard`](https://github.com/2334732104-oss/xuerou-miaomiao-mod-junkyard/tree/maidguard) | [maidguard-v1.0.2](https://github.com/2334732104-oss/xuerou-miaomiao-mod-junkyard/releases/tag/maidguard-v1.0.2) |
+| 组件 | 要求 |
+|---|---|
+| Minecraft | 1.21.1 |
+| NeoForge | 21.1.x |
+| Creeper Overhaul | 可选（雪原苦力怕功能需要） |
+| Maid Guard | 可选（后续联动远程击杀） |
 
-> 新增模组时：从 `main` 开一个以模组 ID 命名的分支，在该分支放源码、README、CHANGELOG、构建配置，并打自己的 tag（建议 `<模组ID>-v<版本>`）。
+## 配置
 
-## 分支约定
+`config/creepertweaks-common.toml`
 
-- `main`：仅索引与本说明
-- `<mod-id>`：该模组的完整源码与发布资料
+```toml
+[creeper]
+vanillaCreeperNeutral = true
+snowyCreeperPeaceful = true
+snowyEatAnything = true
+snowySneakFeedsStack = true
+snowyFeedCooldownTicks = 10
+```
 
-## 许可证
+## 行为说明
 
-各模组许可证见对应分支；本仓库整体使用 MIT。
+### 原版苦力怕
+
+- 默认不锁定玩家，不靠近、不膨胀
+- 被玩家/女仆打中一次后标记激怒，开始追击并自爆
+- 被火打火石主动点燃时仍按原版爆炸
+
+### 雪原苦力怕
+
+- `creeperoverhaul:snowy_creeper` 视为和平宠物
+- 不攻击、不膨胀、不爆炸
+- 任意物品可喂；物品被消耗，不产生药水/状态效果
+- 不会繁殖，不会长大
+
+## 构建
+
+```bash
+./gradlew build
+```
+
+产物：`build/libs/creepertweaks-0.1.0.jar`
+
+## 许可与第三方声明
+
+- 本项目：MIT，见 [LICENSE](LICENSE)
+- 第三方声明：见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+- 上游参考：[Creeper Overhaul](https://modrinth.com/mod/creeper-overhaul)
+- 相关项目：[Maid Guard](https://github.com/2334732104-oss/xuerou-miaomiao-mod-junkyard/releases/tag/maidguard-v1.0.2)
+
+本项目不复制 Creeper Overhaul 的源代码，仅通过实体注册名与事件进行兼容。
