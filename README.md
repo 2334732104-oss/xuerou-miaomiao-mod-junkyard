@@ -9,10 +9,12 @@
 
 ## 模组列表
 
-| 模组 | 适用版本 | 分支 | 发布 |
-|---|---|---|---|
-| **女仆微调 (Maid Tweaks)** | 1.21.1 NeoForge | [`maidtweaks`](https://github.com/2334732104-oss/xuerou-miaomiao-mod-junkyard/tree/maidtweaks) | [v1.0.1](https://github.com/2334732104-oss/xuerou-miaomiao-mod-junkyard/releases/tag/v1.0.1) |
-| **女仆护卫 (Maid Guard)** | 1.21.1 NeoForge | [`maidguard`](https://github.com/2334732104-oss/xuerou-miaomiao-mod-junkyard/tree/maidguard) | [maidguard-v1.0.2](https://github.com/2334732104-oss/xuerou-miaomiao-mod-junkyard/releases/tag/maidguard-v1.0.2) |
+| 模组 | 状态 | 适用版本 | 分支 | 发布 |
+|---|---|---|---|---|
+| **女仆微调 (Maid Tweaks)** | ✅ 可用 | 1.21.1 NeoForge | [`maidtweaks`](https://github.com/2334732104-oss/xuerou-miaomiao-mod-junkyard/tree/maidtweaks) | [v1.0.1](https://github.com/2334732104-oss/xuerou-miaomiao-mod-junkyard/releases/tag/v1.0.1) |
+| **女仆护卫 (Maid Guard)** | ✅ 可用 | 1.21.1 NeoForge | [`maidguard`](https://github.com/2334732104-oss/xuerou-miaomiao-mod-junkyard/tree/maidguard) | [maidguard-v1.0.2](https://github.com/2334732104-oss/xuerou-miaomiao-mod-junkyard/releases/tag/maidguard-v1.0.2) |
+| **光速船 (Lightspeed Boat)** | ⚠️ 未完成 / 未测试 | 1.21.1 NeoForge | [`lightspeedboat`](https://github.com/2334732104-oss/xuerou-miaomiao-mod-junkyard/tree/lightspeedboat) | 源码分支，暂不发布 jar |
+| **苦力怕微调 (Creeper Tweaks)** | ⚠️ 未完成 / 未测试 | 1.21.1 NeoForge | [`creepertweaks`](https://github.com/2334732104-oss/xuerou-miaomiao-mod-junkyard/tree/creepertweaks) | 源码分支，暂不发布 jar |
 
 > 新增模组时：从 `main` 开一个以模组 ID 命名的分支，在该分支放源码、README、CHANGELOG、构建配置，并打自己的 tag（建议 `<模组ID>-v<版本>`）。
 
