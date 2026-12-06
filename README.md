@@ -1,26 +1,50 @@
-# 雪柔喵喵的 1.21.1 模组杂物箱 ฅ^≥ ω ≤^ฅ♡
+# 光速船 (Lightspeed Boat)
 
-这里存放各种用途互不相干、各自独立维护的开源小模组。  
-**每个模组一个独立分支**，源码、构建配置、更新说明和 Release 都在对应分支下，互不干扰。
+> ## ⚠️ 未完成 / 未测试（WIP）
+>
+> 这是 **1.21.1 NeoForge 移植骨架**，只完成了核心“台阶/气泡柱上取消船摩擦”的 mixin。
+>
+> **尚未实机验证，不能直接用于正常存档。** 实机测试通过后会把这里改成 ✅ 可用。
 
-> 命名约定：所有发布模组都提供中英双语名称，格式为「中文名 (English Name)」；README、Release 和模组列表保持一致。
+NeoForge 1.21.1 移植版，基于原作者 **yezhiyi9670** 的
+[Lightspeed Boat](https://github.com/yezhiyi9670/lightspeed-boat)（MIT）。
 
-> **状态说明**：✅ 可用 = 已完成并通过实机测试，可直接使用；⚠️ 未完成 = 开发/移植中，**不能直接用于正常存档**。
+## 当前已移植
 
-## 模组列表
+- 台阶上高速船：速度超过阈值时取消水平摩擦
+- 气泡柱/踏板条件
+- 最大速度上限
+- 可配置：阈值、台阶高度区间、摩擦、最大速度
 
-| 模组 | 适用版本 | 分支 | 发布 |
-|---|---|---|---|
-| **女仆微调 (Maid Tweaks)** | 1.21.1 NeoForge | [`maidtweaks`](https://github.com/2334732104-oss/xuerou-miaomiao-mod-junkyard/tree/maidtweaks) | [v1.0.1](https://github.com/2334732104-oss/xuerou-miaomiao-mod-junkyard/releases/tag/v1.0.1) |
-| **女仆护卫 (Maid Guard)** | 1.21.1 NeoForge | [`maidguard`](https://github.com/2334732104-oss/xuerou-miaomiao-mod-junkyard/tree/maidguard) | [maidguard-v1.0.1](https://github.com/2334732104-oss/xuerou-miaomiao-mod-junkyard/releases/tag/maidguard-v1.0.1) |
+## 尚未完成
 
-> 新增模组时：从 `main` 开一个以模组 ID 命名的分支，在该分支放源码、README、CHANGELOG、构建配置，并打自己的 tag（建议 `<模组ID>-v<版本>`）。
+- `allowPlayerDrive` / `allowPlayerTurn` 控制限制
+- 原版的完整状态机、客户端同步
+- 实机验证与服务端兼容测试
+- 配置说明与实机演示
 
-## 分支约定
+## 配置
 
-- `main`：仅索引与本说明
-- `<mod-id>`：该模组的完整源码与发布资料
+`config/lightspeedboat-common.toml`
 
-## 许可证
+```toml
+[lightspeed]
+threshold = 2.4
+slabHeightMin = 0.4999
+slabHeightMax = 0.5241
+lightspeedDrag = 0.0
+maxLightspeed = 72.73
+requireLevitating = false
+```
 
-各模组许可证见对应分支；本仓库整体使用 MIT。
+## 构建
+
+```bash
+./gradlew build
+```
+
+产物：`build/libs/lightspeedboat-1.0.0.jar`
+
+## 许可与署名
+
+MIT，基于原作者 yezhiyi9670 的 Lightspeed Boat 移植。
