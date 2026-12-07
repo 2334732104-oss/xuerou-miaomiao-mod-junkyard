@@ -261,13 +261,18 @@ public final class MaidGuardHandler {
         if (state.previousSchedule != null) {
             maid.setSchedule(state.previousSchedule);
         }
-        if (state.previousTask != null) {
-            maid.setTask(state.previousTask);
+        IMaidTask idleTask = findByUid("touhou_little_maid:idle");
+        IMaidTask nextTask = idleTask != null ? idleTask : state.previousTask;
+        if (nextTask != null) {
+            maid.setTask(nextTask);
             maid.refreshBrain(level);
         }
         ItemStack current = maid.getMainHandItem();
-        maid.setItemSlot(EquipmentSlot.MAINHAND, state.previousMain);
+        maid.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
         returnToInventory(maid, state.weaponInv, state.weaponSlot, current);
+        if (!state.previousMain.isEmpty() && !ItemStack.isSameItemSameComponents(state.previousMain, current)) {
+            storeItem(maid, state.previousMain);
+        }
 
         if (state.shieldInv != null) {
             ItemStack shield = maid.getOffhandItem();
@@ -275,6 +280,12 @@ public final class MaidGuardHandler {
             returnToInventory(maid, state.shieldInv, state.shieldSlot, shield);
         }
         maid.setTarget(null);
+        maid.getPersistentData().remove("maidguard_active");
+        try {
+            Class<?> sleepHandler = Class.forName("com.serina.maidtweaks.MaidSleepHandler");
+            sleepHandler.getMethod("reevaluate", EntityMaid.class).invoke(null, maid);
+        } catch (Throwable ignored) {
+        }
         LOGGER.info("[maidguard] {} leaves guard -> idle, mainhand={}", maid.getUUID(),
                 net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(maid.getMainHandItem().getItem()));
     }

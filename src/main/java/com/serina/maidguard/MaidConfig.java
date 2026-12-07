@@ -23,6 +23,8 @@ public final class MaidConfig {
     public static final ModConfigSpec.DoubleValue SMALL_TARGET_BONUS;
     public static final ModConfigSpec.DoubleValue ARMOR_PIERCING_PERCENT;
     public static final ModConfigSpec.BooleanValue STOW_GUN_WHEN_IDLE;
+    public static final ModConfigSpec.BooleanValue NEUTRAL_ONLY_WHEN_ANGRY;
+    public static final ModConfigSpec.BooleanValue IGNORE_PASSIVE_CREEPERS;
 
     // 睡觉
     public static final ModConfigSpec.BooleanValue SLEEP_ENABLED;
@@ -95,6 +97,10 @@ public final class MaidConfig {
                 .defineInRange("armorPiercingPercent", 25.0, 0.0, 200.0);
         STOW_GUN_WHEN_IDLE = b.comment("空闲/安全状态不拿枪，枪收回背包（默认 true）")
                 .define("stowGunWhenIdle", true);
+        NEUTRAL_ONLY_WHEN_ANGRY = b.comment("中立生物只有被激怒/正在反击时才护卫（默认 true）")
+                .define("neutralOnlyWhenAngry", true);
+        IGNORE_PASSIVE_CREEPERS = b.comment("和平苦力怕（PassiveCreeper）不进入护卫（默认 true）")
+                .define("ignorePassiveCreepers", true);
         b.pop();
 
         b.comment("按女仆日程（白班/夜班/全天）自动找床睡觉，睡醒后自动起床")
