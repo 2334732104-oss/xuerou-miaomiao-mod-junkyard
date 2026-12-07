@@ -15,6 +15,9 @@
   "client": [
     "PauseScreenSaveMixin",
     "CreativeInventoryTimingMixin",
+    "MaidFollowOwnerTaskMixin",
+    "MaidAwaitTaskMixin",
+    "MaidMealRateMixin",
     "ScreenWidgetAccessor"
   ],
   "injectors": { "defaultRequire": 1 }

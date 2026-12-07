@@ -2,6 +2,7 @@ package com.serina.maidtweaks;
 
 import net.minecraft.world.entity.schedule.Activity;
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
+import com.github.tartaricacid.touhoulittlemaid.entity.ai.brain.MaidSchedule;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -9,6 +10,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.behavior.BehaviorUtils;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiRecord;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
@@ -19,6 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.Comparator;
@@ -51,13 +54,35 @@ public final class MaidSleepHandler {
     private static final Map<UUID, Long> SLEEP_ATTEMPT = new HashMap<>();
     private static final int SLEEP_COOLDOWN = 100;
     private static final Map<UUID, Retry> RETRIES = new HashMap<>();
-
-
+    private static final Map<UUID, Fallback> FALLBACKS = new HashMap<>();
+    private static final String FALLBACK_ORIGINAL = "maidtweaks_bed_original_schedule";
+    private static final String GOING_TO_BED = "maidtweaks_going_to_bed";
 
     private record Retry(java.lang.ref.WeakReference<EntityMaid> maid, long deadline, int attempts) {
     }
 
+    private record Fallback(java.lang.ref.WeakReference<EntityMaid> maid,
+                            MaidSchedule original, long switchAt, boolean switched) {
+    }
+
     private MaidSleepHandler() {
+    }
+
+    @SubscribeEvent
+    public static void onEntityJoin(EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof EntityMaid maid)) {
+            return;
+        }
+        String stored = maid.getPersistentData().getString(FALLBACK_ORIGINAL);
+        if (stored.isEmpty()) {
+            return;
+        }
+        try {
+            MaidSchedule original = MaidSchedule.valueOf(stored);
+            FALLBACKS.put(maid.getUUID(), new Fallback(new java.lang.ref.WeakReference<>(maid),
+                    original, 0L, true));
+        } catch (IllegalArgumentException ignored) {
+        }
     }
 
     @SubscribeEvent
@@ -66,6 +91,9 @@ public final class MaidSleepHandler {
             return;
         }
         MinecraftServer server = event.getServer();
+        if (!FALLBACKS.isEmpty()) {
+            tickFallbacks(server);
+        }
         if (!RETRIES.isEmpty()) {
             tickRetries(server);
         }
@@ -106,7 +134,11 @@ public final class MaidSleepHandler {
                     }
                     BlockPos bed = findNearbyBed(level, maid);
                     if (bed != null) {
-                        putToSleep(maid, bed);
+                        if (!putToSleep(maid, bed)) {
+                            enqueueRetry(maid);
+                        }
+                    } else {
+                        scheduleFallback(maid, level);
                     }
                 } else if (maid.isSleeping()) {
                     maid.stopSleeping();
@@ -119,8 +151,19 @@ public final class MaidSleepHandler {
         return maid.getPersistentData().getBoolean("maidguard_active");
     }
 
-    private static void putToSleep(EntityMaid maid, BlockPos pos) {
+    private static boolean putToSleep(EntityMaid maid, BlockPos pos) {
+        double distSqr = maid.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5);
+        if (distSqr > 9.0) {
+            maid.setSprinting(false);
+            // Walk to the bed instead of teleporting; the retry loop calls us again.
+            maid.getPersistentData().putBoolean(GOING_TO_BED, true);
+            BehaviorUtils.setWalkAndLookTargetMemories(maid, pos,
+                    MaidConfig.SLEEP_WALK_SPEED.get().floatValue(), 1);
+            MaidTweaksMod.LOGGER.info("[maidtweaks] maid {} walks to bed at {}", maid.getUUID(), pos);
+            return false;
+        }
         SLEEP_ATTEMPT.put(maid.getUUID(), maid.level().getGameTime());
+        maid.getPersistentData().remove(GOING_TO_BED);
         SUPPRESS.add(maid.getUUID());
         try {
             maid.getNavigation().stop();
@@ -130,6 +173,7 @@ public final class MaidSleepHandler {
         } finally {
             SUPPRESS.remove(maid.getUUID());
         }
+        return true;
     }
 
     /** Called before waking a maid for guard duty: prevents the sleep handler from immediately putting her back. */
@@ -262,9 +306,11 @@ public final class MaidSleepHandler {
             }
             BlockPos bed = findNearbyBed(level, maid);
             if (bed != null) {
-                putToSleep(maid, bed);
+                if (!putToSleep(maid, bed)) {
+                    enqueueRetry(maid);
+                }
             } else {
-                enqueueRetry(maid);
+                scheduleFallback(maid, level);
             }
         } else if (maid.isSleeping()) {
             SUPPRESS.add(maid.getUUID());
@@ -279,6 +325,62 @@ public final class MaidSleepHandler {
     private static void enqueueRetry(EntityMaid maid) {
         RETRIES.put(maid.getUUID(), new Retry(new java.lang.ref.WeakReference<>(maid),
                 maid.level().getGameTime() + (long) MaidConfig.SLEEP_RETRY_INTERVAL.get() * MaidConfig.SLEEP_MAX_RETRIES.get(), 0));
+    }
+
+    private static void scheduleFallback(EntityMaid maid, ServerLevel level) {
+        if (!MaidConfig.NO_BED_FALLBACK.get() || FALLBACKS.containsKey(maid.getUUID())) {
+            return;
+        }
+        MaidSchedule original = maid.getSchedule();
+        if (original == MaidSchedule.ALL) {
+            return;
+        }
+        long now = level.getGameTime();
+        FALLBACKS.put(maid.getUUID(), new Fallback(new java.lang.ref.WeakReference<>(maid),
+                original, now + MaidConfig.NO_BED_FALLBACK_DELAY.get(), false));
+        maid.getPersistentData().putString(FALLBACK_ORIGINAL, original.name());
+        MaidTweaksMod.LOGGER.info("[maidtweaks] maid {} has no bed; fallback timer started", maid.getUUID());
+    }
+
+    private static void tickFallbacks(MinecraftServer server) {
+        Iterator<Map.Entry<UUID, Fallback>> it = FALLBACKS.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<UUID, Fallback> entry = it.next();
+            Fallback fallback = entry.getValue();
+            EntityMaid maid = fallback.maid().get();
+            if (maid == null || !maid.isAlive() || !(maid.level() instanceof ServerLevel level)) {
+                it.remove();
+                continue;
+            }
+            long now = level.getGameTime();
+            if (fallback.switched() && now % MaidConfig.NO_BED_RECHECK.get() != 0) {
+                continue;
+            }
+            BlockPos bed = findNearbyBed(level, maid);
+            if (bed != null) {
+                if (fallback.switched()) {
+                    maid.setSchedule(fallback.original());
+                    maid.getPersistentData().remove(FALLBACK_ORIGINAL);
+                    MaidTweaksMod.LOGGER.info("[maidtweaks] maid {} found a bed; restoring {} shift",
+                            maid.getUUID(), fallback.original().name());
+                    reevaluate(maid);
+                } else {
+                    if (!putToSleep(maid, bed)) {
+                        enqueueRetry(maid);
+                    }
+                }
+                it.remove();
+                continue;
+            }
+            if (!fallback.switched() && now >= fallback.switchAt()) {
+                MaidSchedule opposite = fallback.original() == MaidSchedule.DAY
+                        ? MaidSchedule.NIGHT : MaidSchedule.DAY;
+                maid.setSchedule(opposite);
+                entry.setValue(new Fallback(fallback.maid(), fallback.original(), fallback.switchAt(), true));
+                MaidTweaksMod.LOGGER.info("[maidtweaks] maid {} has no bed; switched to {} shift until a bed exists",
+                        maid.getUUID(), opposite.name());
+            }
+        }
     }
 
     private static void tickRetries(MinecraftServer server) {
@@ -306,8 +408,11 @@ public final class MaidSleepHandler {
             }
             BlockPos bed = findNearbyBed((ServerLevel) maid.level(), maid);
             if (bed != null) {
-                putToSleep(maid, bed);
-                it.remove();
+                if (putToSleep(maid, bed)) {
+                    it.remove();
+                } else {
+                    entry.setValue(new Retry(retry.maid(), retry.deadline(), retry.attempts() + 1));
+                }
             } else {
                 entry.setValue(new Retry(retry.maid(), retry.deadline(), retry.attempts() + 1));
             }

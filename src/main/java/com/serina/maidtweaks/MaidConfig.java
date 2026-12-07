@@ -10,6 +10,22 @@ public final class MaidConfig {
 
     // 通用
     public static final ModConfigSpec.BooleanValue ENABLED;
+    public static final ModConfigSpec.IntValue IDLE_BOUNDARY_MARGIN;
+    public static final ModConfigSpec.BooleanValue DYNAMIC_ROAM_CENTER;
+    public static final ModConfigSpec.BooleanValue FOLLOW_WALK_ENABLED;
+    public static final ModConfigSpec.DoubleValue FOLLOW_WALK_SPEED;
+    public static final ModConfigSpec.IntValue FOLLOW_WALK_DISTANCE;
+    public static final ModConfigSpec.IntValue FOLLOW_START_DISTANCE;
+    public static final ModConfigSpec.IntValue FOLLOW_STOP_DISTANCE;
+    public static final ModConfigSpec.IntValue ROAM_CENTER_INTERVAL;
+    public static final ModConfigSpec.IntValue ROAM_CENTER_THRESHOLD;
+    public static final ModConfigSpec.BooleanValue SWIM_FOLLOW_TO_LAND;
+    public static final ModConfigSpec.IntValue SWIM_FOLLOW_INTERVAL;
+    public static final ModConfigSpec.BooleanValue FOLLOW_SPRINT;
+    public static final ModConfigSpec.DoubleValue EAT_CHANCE;
+    public static final ModConfigSpec.DoubleValue FOLLOW_JOG_SPEED;
+    public static final ModConfigSpec.IntValue FOLLOW_JOG_DISTANCE;
+    public static final ModConfigSpec.IntValue FOLLOW_RUN_ANIMATION_DISTANCE;
 
     // 护卫
     public static final ModConfigSpec.BooleanValue GUARD_ENABLED;
@@ -27,6 +43,10 @@ public final class MaidConfig {
     public static final ModConfigSpec.IntValue SLEEP_PLAYER_RADIUS;
     public static final ModConfigSpec.IntValue SLEEP_RETRY_INTERVAL;
     public static final ModConfigSpec.IntValue SLEEP_MAX_RETRIES;
+    public static final ModConfigSpec.DoubleValue SLEEP_WALK_SPEED;
+    public static final ModConfigSpec.BooleanValue NO_BED_FALLBACK;
+    public static final ModConfigSpec.IntValue NO_BED_FALLBACK_DELAY;
+    public static final ModConfigSpec.IntValue NO_BED_RECHECK;
 
     // 床
     public static final ModConfigSpec.BooleanValue MAID_BED_FOR_PLAYER;
@@ -66,6 +86,38 @@ public final class MaidConfig {
                 .push("general");
         ENABLED = b.comment("是否启用女仆微调的全部功能（true/false，默认 true）")
                 .define("enabled", true);
+        IDLE_BOUNDARY_MARGIN = b.comment("游荡边界缓冲，单位：格（默认 6；0 关闭）")
+                .defineInRange("idleBoundaryMargin", 4, 0, 16);
+        DYNAMIC_ROAM_CENTER = b.comment("游荡范围圆心跟随主人移动（默认 true）")
+                .define("dynamicRoamCenter", true);
+        FOLLOW_WALK_ENABLED = b.comment("安全状态下主人移动时女仆走路/小跑跟随（默认 true）")
+                .define("safeFollowEnabled", true);
+        FOLLOW_WALK_SPEED = b.comment("跟随移动速度（默认 0.6）")
+                .defineInRange("followWalkSpeed", 0.6, 0.2, 1.0);
+        FOLLOW_WALK_DISTANCE = b.comment("超过该距离才允许传送，单位：格（默认 64）")
+                .defineInRange("followWalkDistance", 64, 16, 128);
+        FOLLOW_START_DISTANCE = b.comment("主人移动时超过该距离才开始跟，单位：格（默认 4）")
+                .defineInRange("followStartDistance", 4, 2, 16);
+        FOLLOW_STOP_DISTANCE = b.comment("跟随时停在离主人多远，单位：格（默认 2）")
+                .defineInRange("followStopDistance", 2, 1, 8);
+        ROAM_CENTER_INTERVAL = b.comment("动态游荡圆心更新间隔，单位：tick（默认 20）")
+                .defineInRange("roamCenterInterval", 20, 10, 200);
+        ROAM_CENTER_THRESHOLD = b.comment("主人移动多少格后更新游荡圆心（默认 4）")
+                .defineInRange("roamCenterThreshold", 4, 1, 32);
+        SWIM_FOLLOW_TO_LAND = b.comment("主人上岸后女仆游泳跟上岸（默认 true）")
+                .define("swimFollowToLand", true);
+        SWIM_FOLLOW_INTERVAL = b.comment("上岸跟随检查间隔，单位 tick（默认 10）")
+                .defineInRange("swimFollowInterval", 10, 5, 100);
+        FOLLOW_SPRINT = b.comment("跟随时使用跑步动作/疾跑状态（默认 true）")
+                .define("followSprintAnimation", true);
+        EAT_CHANCE = b.comment("女仆自主进食频率倍率（0.3 = 原频率的30%，默认 0.3）")
+                .defineInRange("eatChance", 0.3, 0.05, 1.0);
+        FOLLOW_JOG_SPEED = b.comment("中距离小跑速度（默认 0.5）")
+                .defineInRange("followJogSpeed", 0.5, 0.2, 1.0);
+        FOLLOW_JOG_DISTANCE = b.comment("超过该距离切小跑，单位：格（默认 8）")
+                .defineInRange("followJogDistance", 8, 4, 32);
+        FOLLOW_RUN_ANIMATION_DISTANCE = b.comment("超过该距离才切跑步动画，单位：格（默认 14）")
+                .defineInRange("followRunAnimationDistance", 14, 8, 48);
         b.pop();
 
         b.comment("护卫模式：怪物攻击主人时，附近女仆切换武器并反击（含叫醒睡觉中的女仆）")
@@ -100,6 +152,14 @@ public final class MaidConfig {
                 .defineInRange("retryIntervalTicks", 40, 20, 200);
         SLEEP_MAX_RETRIES = b.comment("重试次数上限，达到后停止尝试（默认 10，范围 0~100）")
                 .defineInRange("maxRetries", 10, 0, 100);
+        SLEEP_WALK_SPEED = b.comment("回床走路速度（默认 0.45，范围 0.1~1.0）")
+                .defineInRange("walkSpeed", 0.45, 0.1, 1.0);
+        NO_BED_FALLBACK = b.comment("该睡但一段时间没床时切换班次（默认 true）")
+                .define("switchShiftWhenNoBed", true);
+        NO_BED_FALLBACK_DELAY = b.comment("没床多久后切换班次，单位 tick（默认 200）")
+                .defineInRange("noBedDelayTicks", 200, 20, 2400);
+        NO_BED_RECHECK = b.comment("切换班次后重新找床的间隔，单位 tick（默认 100）")
+                .defineInRange("noBedRecheckTicks", 100, 20, 600);
         b.pop();
 
         b.comment("女仆床交互：玩家睡觉、设置重生点、爆炸维度保护")

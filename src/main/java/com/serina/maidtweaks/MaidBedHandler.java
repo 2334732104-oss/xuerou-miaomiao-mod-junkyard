@@ -100,8 +100,11 @@ public final class MaidBedHandler {
             return;
         }
 
-        // Vanilla order: set the respawn point before the day/night check.
-        // Forced=true: the maid bed is not a vanilla BedBlock, so the normal bed\n        // respawn path rejects it. The forced fallback accepts the non-solid bed\n        // block with free space above and respawns the player on top of it.\n        player.setRespawnPosition(level.dimension(), headPos, player.getYRot(), true, true);
+        // Set the respawn point before the day/night check, using vanilla bed stand-up logic.
+        BlockPos respawnPos = findSafeRespawnPos(level, headPos);
+        player.setRespawnPosition(level.dimension(), respawnPos, player.getYRot(), true, true);
+        MaidTweaksMod.LOGGER.info("[maidtweaks] set respawn for {} at {} (bed head {})",
+                player.getUUID(), respawnPos, headPos);
 
         if (level.isDay() && !level.isThundering()) {
             player.displayClientMessage(
@@ -115,6 +118,20 @@ public final class MaidBedHandler {
             serverLevel.updateSleepingPlayerList();
         }
         event.setCanceled(true);
+    }
+
+    private static BlockPos findSafeRespawnPos(Level level, BlockPos head) {
+        BlockState state = level.getBlockState(head);
+        Property<?> facingProperty = findProperty(state, "facing");
+        Direction facing = facingProperty == null ? null : Direction.byName(propertyName(state, facingProperty));
+        if (facing != null && BedBlock.canSetSpawn(level)) {
+            var stand = BedBlock.findStandUpPosition(net.minecraft.world.entity.EntityType.PLAYER, level, head, facing, 0.0f);
+            if (stand.isPresent()) {
+                return BlockPos.containing(stand.get());
+            }
+        }
+        // Fallback: the block above the bed head.
+        return head.above();
     }
 
     private static boolean isMaidBed(BlockState state) {
